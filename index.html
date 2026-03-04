@@ -4,6 +4,58 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cancel Flow Analysis — Default vs Order 1</title>
+  <style>
+    #gate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #0f0f13;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #gate-box {
+      background: #18181f;
+      border: 1px solid #2e2e3e;
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 100%; max-width: 400px;
+      text-align: center;
+    }
+    #gate-logo {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #8888a8; margin-bottom: 24px;
+    }
+    #gate h2 {
+      font-size: 22px; font-weight: 800; color: #fff;
+      letter-spacing: -0.02em; margin-bottom: 8px;
+    }
+    #gate p { font-size: 14px; color: #8888a8; margin-bottom: 28px; }
+    #gate input {
+      width: 100%; padding: 14px 16px;
+      background: #22222e; border: 1px solid #2e2e3e;
+      border-radius: 10px; color: #fff; font-size: 16px;
+      text-align: center; letter-spacing: 0.1em;
+      outline: none; margin-bottom: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    #gate input:focus { border-color: #6366f1; }
+    #gate input.error { border-color: #ef4444; animation: shake 0.3s; }
+    #gate button {
+      width: 100%; padding: 14px;
+      background: #6366f1; border: none;
+      border-radius: 10px; color: #fff;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: background 0.2s;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    #gate button:hover { background: #4f46e5; }
+    #gate-error {
+      font-size: 13px; color: #ef4444;
+      margin-top: 10px; height: 18px;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -482,6 +534,45 @@
     <div class="legend-pill order1"><div class="legend-dot"></div>Order 1 Flow</div>
   </div>
 </div>
+
+<!-- ===== PASSWORD GATE ===== -->
+<div id="gate">
+  <div id="gate-box">
+    <div id="gate-logo">Graymatter · Analytics</div>
+    <h2>Cancel Flow Analysis</h2>
+    <p>Enter the password to view this report.</p>
+    <input type="password" id="gate-input" placeholder="Password" autofocus />
+    <button onclick="checkPassword()">View Report</button>
+    <div id="gate-error"></div>
+  </div>
+</div>
+<script>
+  (function() {
+    if (sessionStorage.getItem('gm_auth') === '1') {
+      document.addEventListener('DOMContentLoaded', function() {
+        var g = document.getElementById('gate');
+        if (g) g.remove();
+      });
+    }
+  })();
+  function checkPassword() {
+    var val = document.getElementById('gate-input').value;
+    if (val === 'GM1234') {
+      sessionStorage.setItem('gm_auth', '1');
+      document.getElementById('gate').remove();
+    } else {
+      var input = document.getElementById('gate-input');
+      var err = document.getElementById('gate-error');
+      input.classList.add('error');
+      err.textContent = 'Incorrect password. Try again.';
+      input.value = '';
+      setTimeout(function() { input.classList.remove('error'); }, 400);
+    }
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') checkPassword();
+  });
+</script>
 
 <!-- ===== CONTEXT BANNER ===== -->
 <div class="context-bar">
