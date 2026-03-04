@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancel Flow Analysis — Default vs Order 1</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --default-color: #6366f1;
+      --default-light: #e0e7ff;
+      --order1-color: #f59e0b;
+      --order1-light: #fef3c7;
+      --bg: #0f0f13;
+      --surface: #18181f;
+      --surface2: #22222e;
+      --border: #2e2e3e;
+      --text: #e8e8f0;
+      --muted: #8888a8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(135deg, #18182a 0%, #1e1e2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 64px 40px;
+    }
+    .header-meta {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .header p {
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    /* LEGEND PILLS */
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .legend-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .legend-pill.default { background: var(--default-light); color: #3730a3; }
+    .legend-pill.order1  { background: var(--order1-light);  color: #92400e; }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .legend-pill.default .legend-dot { background: var(--default-color); }
+    .legend-pill.order1  .legend-dot { background: var(--order1-color); }
+
+    /* LAYOUT */
+    .container { max-width: 1280px; margin: 0 auto; padding: 48px 64px; }
+
+    /* SECTION TITLES */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      margin-bottom: 32px;
+    }
+    .section { margin-bottom: 72px; }
+
+    /* HERO STATS */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .flow-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 32px;
+    }
+    .flow-card.default { border-top: 3px solid var(--default-color); }
+    .flow-card.order1  { border-top: 3px solid var(--order1-color); }
+    .flow-card h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .flow-card.default h2 { color: #a5b4fc; }
+    .flow-card.order1  h2 { color: #fcd34d; }
+    .flow-card .since {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .stat {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .stat-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1;
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* SAVE RATE HERO */
+    .save-rate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .save-rate-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 40px;
+      text-align: center;
+    }
+    .save-rate-number {
+      font-size: 80px;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 1;
+    }
+    .save-rate-card.default .save-rate-number { color: var(--default-color); }
+    .save-rate-card.order1  .save-rate-number { color: var(--order1-color); }
+    .save-rate-label {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .save-rate-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+    .save-rate-sub span { color: var(--text); font-weight: 600; }
+
+    /* INSIGHT BOX */
+    .insight {
+      background: var(--surface2);
+      border-left: 3px solid var(--default-color);
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      margin-top: 24px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .insight strong { color: var(--text); }
+
+    /* CHART CARDS */
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+    .chart-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    .chart-full {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+    .chart-full h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    canvas { width: 100% !important; }
+
+    /* TREATMENT TABLE */
+    .treatment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .treatment-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .treatment-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .treatment-card.default .treatment-header { color: #a5b4fc; }
+    .treatment-card.order1  .treatment-header { color: #fcd34d; }
+
+    .treatment-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 12px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      font-size: 13px;
+    }
+    .treatment-row:last-child { border-bottom: none; }
+    .treatment-name { color: var(--text); font-weight: 500; }
+    .treatment-count {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+    .treatment-rate {
+      font-weight: 700;
+      font-size: 13px;
+      text-align: right;
+      min-width: 48px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-discount   { background: #1a2a1a; color: #4ade80; }
+    .badge-skip       { background: #1a1a2e; color: #818cf8; }
+    .badge-support    { background: #2a1a2a; color: #e879f9; }
+    .badge-combo      { background: #2a2a1a; color: #facc15; }
+    .badge-credits    { background: #1a2a2a; color: #22d3ee; }
+    .badge-pause      { background: #1a1a1a; color: #94a3b8; }
+
+    /* REASON → SAVE TABLE */
+    .reason-save-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .reason-save-table th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .reason-save-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .reason-save-table tr:last-child td { border-bottom: none; }
+    .reason-save-table tr:hover td { background: var(--surface2); }
+
+    /* ARCH TABLE */
+    .arch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .arch-table th {
+      text-align: left;
+      padding: 14px 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .arch-table th:nth-child(2) { color: #a5b4fc; }
+    .arch-table th:nth-child(3) { color: #fcd34d; }
+    .arch-table td {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .arch-table tr:last-child td { border-bottom: none; }
+    .arch-table tr:hover td { background: var(--surface2); }
+    .arch-table .feature { color: var(--muted); font-size: 13px; }
+    .check { color: var(--green); }
+    .cross { color: var(--red); }
+
+    /* KEY TAKEAWAY BOXES */
+    .takeaway-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 32px;
+    }
+    .takeaway {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+    .takeaway-icon {
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+    .takeaway h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .takeaway p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 64px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* DIVIDER */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 0 72px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <div class="header-meta">Graymatter · SKIO Subscription Analytics</div>
+  <h1>Cancel Flow Analysis</h1>
+  <p>Side-by-side comparison · Data as of March 3, 2026 · Read-only</p>
+  <div class="legend">
+    <div class="legend-pill default"><div class="legend-dot"></div>Default Cancel Flow</div>
+    <div class="legend-pill order1"><div class="legend-dot"></div>Order 1 Flow</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ===== 1. OVERVIEW ===== -->
+  <div class="section">
+    <div class="section-label">Section 01</div>
+    <div class="section-title">Overview at a Glance</div>
+
+    <div class="hero-grid">
+      <!-- Default -->
+      <div class="flow-card default">
+        <h2>Default Cancel Flow</h2>
+        <div class="since">Active since Dec 29, 2025 · 10 weeks</div>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-val">4,002</div>
+            <div class="stat-lbl">Total Sessions</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">2,867</div>
+            <div class="stat-lbl">Completed</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">28.4%</div>
+            <div class="stat-lbl">Abandoned</div>
+          </div>
+        </div>
+        <div class="stat-row" style="margin-top:12px">
+          <div class="stat">
+            <div class="stat-val">372</div>
+            <div class="stat-lbl">Saved</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">2,495</div>
+            <div class="stat-lbl">Cancelled</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">6.8</div>
+            <div class="stat-lbl">Avg Steps</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order 1 -->
+      <div class="flow-card order1">
+        <h2>Order 1 Flow</h2>
+        <div class="since">Active since Feb 13, 2026 · 3 weeks</div>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-val">363</div>
+            <div class="stat-lbl">Total Sessions</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">245</div>
+            <div class="stat-lbl">Completed</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">32.5%</div>
+            <div class="stat-lbl">Abandoned</div>
+          </div>
+        </div>
+        <div class="stat-row" style="margin-top:12px">
+          <div class="stat">
+            <div class="stat-val">32</div>
+            <div class="stat-lbl">Saved</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">213</div>
+            <div class="stat-lbl">Cancelled</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">6.1</div>
+            <div class="stat-lbl">Avg Steps</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <strong>Takeaway:</strong> Default has ~11x more volume — it's your primary flow, live 3x longer. Order 1 is newer with slightly shorter average paths and a higher abandonment rate (32.5% vs 28.4%). Order 1 also has a unique split/conditional branch step that Default does not.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 2. SAVE RATE ===== -->
+  <div class="section">
+    <div class="section-label">Section 02</div>
+    <div class="section-title">Save Rate — The Core Metric</div>
+
+    <div class="save-rate-grid">
+      <div class="save-rate-card default">
+        <div class="save-rate-number">13.0%</div>
+        <div class="save-rate-label">Save Rate — Default Cancel Flow</div>
+        <div class="save-rate-sub"><span>372</span> saved out of <span>2,867</span> completed sessions</div>
+      </div>
+      <div class="save-rate-card order1">
+        <div class="save-rate-number">13.1%</div>
+        <div class="save-rate-label">Save Rate — Order 1 Flow</div>
+        <div class="save-rate-sub"><span>32</span> saved out of <span>245</span> completed sessions</div>
+      </div>
+    </div>
+
+    <div class="insight" style="border-color: var(--order1-color)">
+      <strong>Takeaway:</strong> Both flows convert at virtually identical save rates despite different structures, different audiences, and different treatment mixes. Order 1 hasn't moved the needle on saves — it's performing at parity, not above it.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 3. HOW SAVES ARE WON ===== -->
+  <div class="section">
+    <div class="section-label">Section 03</div>
+    <div class="section-title">How Saves Are Won</div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Save Method Breakdown — Default Cancel Flow</h3>
+        <canvas id="savesDefault" height="260"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Save Method Breakdown — Order 1 Flow</h3>
+        <canvas id="savesOrder1" height="260"></canvas>
+      </div>
+    </div>
+
+    <!-- Treatment detail cards -->
+    <div class="treatment-grid" style="margin-top:24px">
+      <div class="treatment-card default">
+        <div class="treatment-header">Default — Treatment Details</div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-skip">Skip Order</span></div>
+          <div class="treatment-count">offered</div>
+          <div class="treatment-count">accepted</div>
+          <div class="treatment-rate" style="color:var(--default-color)">45.2%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 15% · 1 use</span></div>
+          <div class="treatment-count">44 shown</div>
+          <div class="treatment-count">44 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 25% · 1 use</span></div>
+          <div class="treatment-count">multiple</div>
+          <div class="treatment-count">57 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 20% · 1 use</span></div>
+          <div class="treatment-count">multiple</div>
+          <div class="treatment-count">6 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-support">Contact Support</span></div>
+          <div class="treatment-count">74 shown</div>
+          <div class="treatment-count">74 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-combo">Delay + Discount 20%</span></div>
+          <div class="treatment-count">5 shown</div>
+          <div class="treatment-count">5 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-combo">Skip + Discount 15%</span></div>
+          <div class="treatment-count">6 shown</div>
+          <div class="treatment-count">6 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-combo">Freq Change + Discount 15%</span></div>
+          <div class="treatment-count">4 shown</div>
+          <div class="treatment-count">4 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-credits">Credits</span></div>
+          <div class="treatment-count">5 shown</div>
+          <div class="treatment-count">5 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-pause">Pause</span></div>
+          <div class="treatment-count">2 shown</div>
+          <div class="treatment-count">1 accepted</div>
+          <div class="treatment-rate" style="color:var(--muted)">50%</div>
+        </div>
+      </div>
+
+      <div class="treatment-card order1">
+        <div class="treatment-header">Order 1 — Treatment Details</div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 25% · 1 use</span></div>
+          <div class="treatment-count">multiple</div>
+          <div class="treatment-count">11 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 20% · 1 use</span></div>
+          <div class="treatment-count">multiple</div>
+          <div class="treatment-count">4 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-discount">Discount 20% · 2 uses</span></div>
+          <div class="treatment-count">4 shown</div>
+          <div class="treatment-count">4 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-skip">Skip Order</span></div>
+          <div class="treatment-count">—</div>
+          <div class="treatment-count">12 accepted</div>
+          <div class="treatment-rate" style="color:var(--order1-color)">37.5%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-support">Contact Support</span></div>
+          <div class="treatment-count">3 shown</div>
+          <div class="treatment-count">3 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div class="treatment-row">
+          <div class="treatment-name"><span class="badge badge-credits">Credits</span></div>
+          <div class="treatment-count">1 shown</div>
+          <div class="treatment-count">1 accepted</div>
+          <div class="treatment-rate" style="color:var(--green)">100%</div>
+        </div>
+        <div style="padding:14px 24px; font-size:12px; color:var(--muted)">
+          No combo treatments (Delay+Discount, Skip+Discount, Freq+Discount) recorded yet
+        </div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <strong>Key treatment insight:</strong> Once a customer accepts any treatment in either flow, they save at <strong>100%</strong> (or near it). The challenge isn't treatment quality — it's <strong>getting customers to accept one at all</strong>. Default's #1 save lever is Skip (45%), while Order 1 leads with Discount (50%). Default also offers 3 types of combo treatments (Delay+Discount, Skip+Discount, Freq+Discount) that Order 1 does not deploy yet.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 4. DISCOUNT STRATEGY ===== -->
+  <div class="section">
+    <div class="section-label">Section 04</div>
+    <div class="section-title">Discount Strategy Compared</div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Discount Amounts Accepted — Default Cancel Flow</h3>
+        <canvas id="discountDefault" height="240"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Discount Amounts Accepted — Order 1 Flow</h3>
+        <canvas id="discountOrder1" height="240"></canvas>
+      </div>
+    </div>
+
+    <div class="insight">
+      <strong>Takeaway:</strong> Default spreads discounts across three tiers (15%, 20%, 25%) — 15% and 25% split the load almost evenly. Order 1 skews heavily toward <strong>25% off</strong> as its primary discount offer, with a smaller 20% tier. Order 1 also has a unique <strong>20% off · 2 uses</strong> treatment (two discounted orders, not one) which Default doesn't deploy.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 5. WHY CUSTOMERS CANCEL ===== -->
+  <div class="section">
+    <div class="section-label">Section 05</div>
+    <div class="section-title">Why Customers Are Cancelling</div>
+
+    <div class="chart-full" style="margin-bottom:24px">
+      <h3>Primary Cancellation Reasons — Side by Side</h3>
+      <canvas id="reasonsChart" height="180"></canvas>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Sub-Reasons — Default Cancel Flow</h3>
+        <canvas id="subReasonsDefault" height="320"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Sub-Reasons — Order 1 Flow</h3>
+        <canvas id="subReasonsOrder1" height="320"></canvas>
+      </div>
+    </div>
+
+    <div class="insight" style="margin-top:24px">
+      <strong>Key signal:</strong> Order 1 uniquely surfaces <strong>"I didn't notice any benefits"</strong> as the #2 reason (20% of sessions) — this doesn't appear in Default at all. This suggests Order 1 is catching a segment of early-tenure subscribers who never found product value. A targeted treatment addressing perceived efficacy (testimonials, usage tips, results timeline) could move the needle specifically for this audience.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 6. TREATMENT BY REASON ===== -->
+  <div class="section">
+    <div class="section-label">Section 06</div>
+    <div class="section-title">Which Treatments Saved Which Reasons</div>
+
+    <div class="treatment-grid">
+      <div class="treatment-card default" style="overflow:auto">
+        <div class="treatment-header">Default — Saves by Reason</div>
+        <table class="reason-save-table">
+          <thead>
+            <tr>
+              <th>Cancel Reason</th>
+              <th>Treatment Used</th>
+              <th>Saves</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Too expensive / Funds tight</td>
+              <td><span class="badge badge-discount">Discount 15%</span></td>
+              <td>44</td>
+            </tr>
+            <tr>
+              <td>Too expensive / Funds tight</td>
+              <td><span class="badge badge-discount">Discount 25%</span></td>
+              <td>43</td>
+            </tr>
+            <tr>
+              <td>Other Reason</td>
+              <td><span class="badge badge-support">Contact Support</span></td>
+              <td>39</td>
+            </tr>
+            <tr>
+              <td>Other Reason</td>
+              <td><span class="badge badge-discount">Discount 25%</span></td>
+              <td>8</td>
+            </tr>
+            <tr>
+              <td>Too much product</td>
+              <td><span class="badge badge-support">Contact Support</span></td>
+              <td>15</td>
+            </tr>
+            <tr>
+              <td>Too much product</td>
+              <td><span class="badge badge-combo">Combo Treatments</span></td>
+              <td>10</td>
+            </tr>
+            <tr>
+              <td>Too much product</td>
+              <td><span class="badge badge-discount">Discount 25%</span></td>
+              <td>6</td>
+            </tr>
+            <tr>
+              <td>Problem with product</td>
+              <td><span class="badge badge-support">Contact Support</span></td>
+              <td>20</td>
+            </tr>
+            <tr>
+              <td>Problem with product</td>
+              <td><span class="badge badge-discount">Discount 20%</span></td>
+              <td>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="treatment-card order1" style="overflow:auto">
+        <div class="treatment-header">Order 1 — Saves by Reason</div>
+        <table class="reason-save-table">
+          <thead>
+            <tr>
+              <th>Cancel Reason</th>
+              <th>Treatment Used</th>
+              <th>Saves</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Too expensive / Funds tight</td>
+              <td><span class="badge badge-discount">Discount 25%</span></td>
+              <td>10</td>
+            </tr>
+            <tr>
+              <td>Too expensive / Funds tight</td>
+              <td><span class="badge badge-discount">Discount 20%</span></td>
+              <td>4</td>
+            </tr>
+            <tr>
+              <td>Too much product</td>
+              <td><span class="badge badge-support">Contact Support</span></td>
+              <td>3</td>
+            </tr>
+            <tr>
+              <td>Didn't notice any benefits</td>
+              <td><span class="badge badge-discount">Discount 20%</span></td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td>Didn't notice any benefits</td>
+              <td><span class="badge badge-discount">Discount 25%</span></td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="color:var(--muted); font-style:italic">Skip saves (12 total) — reasons not fully mapped</td>
+              <td>12</td>
+            </tr>
+            <tr>
+              <td colspan="3" style="padding:16px 16px; color:var(--muted); font-size:12px">
+                "Didn't notice any benefits" — 73 sessions, only 2 saved (2.7% save rate on this reason). No dedicated treatment for this segment yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 7. VOLUME TREND ===== -->
+  <div class="section">
+    <div class="section-label">Section 07</div>
+    <div class="section-title">Weekly Volume Trend</div>
+
+    <div class="chart-full">
+      <h3>Sessions per Week — Both Flows</h3>
+      <canvas id="volumeChart" height="160"></canvas>
+    </div>
+
+    <div class="insight" style="margin-top:24px">
+      <strong>Default spikes:</strong> Two notable surges — early Jan (post-holiday, 525/wk) and late Jan/early Feb (all-time peak at 675/wk, then 581). Currently settling at ~340/wk. <strong>Order 1</strong> ramped quickly from its Feb 13 launch (42 → 127 → 136/wk) and appears stable.
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 8. FLOW ARCHITECTURE ===== -->
+  <div class="section">
+    <div class="section-label">Section 08</div>
+    <div class="section-title">Flow Architecture Differences</div>
+
+    <div class="chart-card" style="padding:0; overflow:hidden">
+      <table class="arch-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Default Cancel Flow</th>
+            <th>Order 1 Flow</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="feature">Splash screen</td>
+            <td><span class="check">✓ Yes</span></td>
+            <td><span class="check">✓ Yes</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Primary reason step</td>
+            <td><span class="check">✓ Yes (4 options)</span></td>
+            <td><span class="check">✓ Yes (4 options)</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Sub-reason depth</td>
+            <td><span class="check">✓ Deep — 10 options</span></td>
+            <td>Limited — 7 options</td>
+          </tr>
+          <tr>
+            <td class="feature">Conditional branching (split)</td>
+            <td><span class="cross">✗ None</span></td>
+            <td><span class="check">✓ Yes — cf_v3_split (160 instances)</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Skip Order treatment</td>
+            <td><span class="check">✓ Yes — #1 save lever (45%)</span></td>
+            <td><span class="check">✓ Yes — #2 save lever (37.5%)</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Discount offer</td>
+            <td><span class="check">✓ 15% / 20% / 25%</span></td>
+            <td><span class="check">✓ 20% (1×) / 20% (2×) / 25%</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Contact Support routing</td>
+            <td><span class="check">✓ Yes (19.9% of saves)</span></td>
+            <td><span class="check">✓ Yes (9.4% of saves)</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Delay next shipment</td>
+            <td><span class="check">✓ Yes (as standalone + combo)</span></td>
+            <td><span class="cross">✗ Not deployed</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Pause subscription</td>
+            <td><span class="check">✓ Yes</span></td>
+            <td><span class="cross">✗ Not deployed</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Combo treatments</td>
+            <td><span class="check">✓ Yes — 3 types (Delay+Disc, Skip+Disc, Freq+Disc)</span></td>
+            <td><span class="cross">✗ None yet</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Credits offer</td>
+            <td><span class="check">✓ Yes</span></td>
+            <td><span class="check">✓ Yes</span></td>
+          </tr>
+          <tr>
+            <td class="feature">California compliance path</td>
+            <td><span class="check">✓ Yes (13.3% of cancels)</span></td>
+            <td><span class="check">✓ Yes (12.2% of cancels)</span></td>
+          </tr>
+          <tr>
+            <td class="feature">Unique reason not in other flow</td>
+            <td>"Other Reason" with sub-reasons</td>
+            <td>"Didn't notice any benefits" (20% of sessions)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ===== 9. KEY TAKEAWAYS ===== -->
+  <div class="section">
+    <div class="section-label">Section 09</div>
+    <div class="section-title">Key Takeaways for the Team</div>
+
+    <div class="takeaway-grid">
+      <div class="takeaway">
+        <div class="takeaway-icon">📊</div>
+        <h4>Save rates are identical — 13%</h4>
+        <p>Despite different structures, audiences, and treatment mixes, both flows save exactly 13% of completed sessions. Order 1 hasn't outperformed Default yet.</p>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-icon">💡</div>
+        <h4>Different levers, same result</h4>
+        <p>Default relies on skips (45%) while Order 1 leans on discounts (50%). Neither approach is winning — both plateau at the same rate.</p>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-icon">🎯</div>
+        <h4>100% close rate once accepted</h4>
+        <p>Every treatment that gets accepted converts. The bottleneck is getting customers to accept any treatment — not treatment quality.</p>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-icon">🚨</div>
+        <h4>"Didn't notice benefits" — untapped segment</h4>
+        <p>20% of Order 1 sessions cite no perceived benefit. Only 2 saves recorded (2.7% save rate on this reason). No dedicated treatment exists for this segment yet.</p>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-icon">🔀</div>
+        <h4>Order 1 has branching — Default doesn't</h4>
+        <p>Order 1 uses conditional split steps (160 instances) for personalization. This is an architectural advantage Default lacks, though it hasn't translated to better saves yet.</p>
+      </div>
+      <div class="takeaway">
+        <div class="takeaway-icon">📈</div>
+        <h4>Volume is Default's challenge</h4>
+        <p>Default handles 11x more sessions and hit 675/week in late January. With 87% of completed sessions ending in cancellation, small save-rate improvements at this volume have significant revenue impact.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  Cancel Flow Analysis · Graymatter · Data pulled from SKIO API · March 3, 2026 · Read-only, no changes made to any flow
+</div>
+
+<script>
+const PURPLE = '#6366f1';
+const AMBER  = '#f59e0b';
+const MUTED  = '#8888a8';
+const GREEN  = '#22c55e';
+const BG2    = '#22222e';
+
+Chart.defaults.color = '#8888a8';
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+// ---- SAVE METHODS DOUGHNUT ----
+new Chart(document.getElementById('savesDefault'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Skip Order (45.2%)', 'Discount (29.0%)', 'Contact Support (19.9%)', 'Combos (4.1%)', 'Credits (1.3%)'],
+    datasets: [{
+      data: [168, 108, 74, 15, 5],
+      backgroundColor: ['#6366f1','#22c55e','#e879f9','#facc15','#22d3ee'],
+      borderWidth: 0,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('savesOrder1'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Discount (50.0%)', 'Skip Order (37.5%)', 'Contact Support (9.4%)', 'Credits (3.1%)'],
+    datasets: [{
+      data: [16, 12, 3, 1],
+      backgroundColor: ['#22c55e','#6366f1','#e879f9','#22d3ee'],
+      borderWidth: 0,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } }
+    }
+  }
+});
+
+// ---- DISCOUNT AMOUNTS BAR ----
+new Chart(document.getElementById('discountDefault'), {
+  type: 'bar',
+  data: {
+    labels: ['15% off · 1 use', '20% off · 1 use', '25% off · 1 use'],
+    datasets: [{
+      label: 'Times Accepted',
+      data: [45, 6, 57],
+      backgroundColor: PURPLE,
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } },
+      y: { grid: { display: false }, ticks: { color: '#e8e8f0', font: { size: 12 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('discountOrder1'), {
+  type: 'bar',
+  data: {
+    labels: ['20% off · 1 use', '20% off · 2 uses', '25% off · 1 use'],
+    datasets: [{
+      label: 'Times Accepted',
+      data: [4, 4, 11],
+      backgroundColor: AMBER,
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } },
+      y: { grid: { display: false }, ticks: { color: '#e8e8f0', font: { size: 12 } } }
+    }
+  }
+});
+
+// ---- PRIMARY REASONS GROUPED BAR ----
+new Chart(document.getElementById('reasonsChart'), {
+  type: 'bar',
+  data: {
+    labels: [
+      'Too expensive / Funds tight',
+      'I have too much product',
+      'Other / Unspecified',
+      'Problem with product',
+      "Didn't notice any benefits",
+      'Issues w/ product / service',
+    ],
+    datasets: [
+      {
+        label: 'Default Cancel Flow',
+        data: [1136, 609, 598, 272, 0, 0],
+        backgroundColor: PURPLE,
+        borderRadius: 6,
+        borderSkipped: false,
+      },
+      {
+        label: 'Order 1 Flow',
+        data: [94, 28, 0, 0, 73, 30],
+        backgroundColor: AMBER,
+        borderRadius: 6,
+        borderSkipped: false,
+      }
+    ]
+  },
+  options: {
+    plugins: { legend: { position: 'top', labels: { padding: 20 } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#e8e8f0', maxRotation: 25 } },
+      y: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } }
+    }
+  }
+});
+
+// ---- SUB-REASONS ----
+new Chart(document.getElementById('subReasonsDefault'), {
+  type: 'bar',
+  data: {
+    labels: [
+      'I ordered too much',
+      'Multiple active subs',
+      'Issues w/ service',
+      'Side effects',
+      'Vacation / Moving',
+      'Shipping Issues',
+      'Bad Customer Service',
+      "Didn't like taste",
+      'Need something stronger',
+      'Missing / wrong item',
+    ],
+    datasets: [{
+      label: 'Count',
+      data: [488, 414, 212, 155, 136, 68, 53, 51, 41, 28],
+      backgroundColor: PURPLE,
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } },
+      y: { grid: { display: false }, ticks: { color: '#e8e8f0', font: { size: 11 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('subReasonsOrder1'), {
+  type: 'bar',
+  data: {
+    labels: [
+      'Allergic reaction / Side effects',
+      'Multiple active subs',
+      'I ordered too much',
+      "Didn't like the taste",
+      'Try another brand',
+      'Bad Customer Service',
+      'Shipping Delays',
+    ],
+    datasets: [{
+      label: 'Count',
+      data: [15, 15, 13, 8, 3, 3, 1],
+      backgroundColor: AMBER,
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } },
+      y: { grid: { display: false }, ticks: { color: '#e8e8f0', font: { size: 11 } } }
+    }
+  }
+});
+
+// ---- VOLUME TREND ----
+const allWeeks = ['Dec 29','Jan 1–7','Jan 8–14','Jan 15–21','Jan 22–28','Jan 29–Feb 4','Feb 5–11','Feb 12–18','Feb 19–25','Feb 26–Mar 4','Mar 2+ (partial)'];
+const defaultVol = [185, 304, 525, 344, 260, 675, 581, 354, 249, 341, 184];
+const order1Vol  = [0,   0,   0,   0,   0,   0,   0,   42,  127, 136, 58];
+
+new Chart(document.getElementById('volumeChart'), {
+  type: 'line',
+  data: {
+    labels: allWeeks,
+    datasets: [
+      {
+        label: 'Default Cancel Flow',
+        data: defaultVol,
+        borderColor: PURPLE,
+        backgroundColor: PURPLE + '20',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        borderWidth: 2.5,
+      },
+      {
+        label: 'Order 1 Flow',
+        data: order1Vol,
+        borderColor: AMBER,
+        backgroundColor: AMBER + '20',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        borderWidth: 2.5,
+      }
+    ]
+  },
+  options: {
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'top', labels: { padding: 20 } } },
+    scales: {
+      x: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED, maxRotation: 30 } },
+      y: { grid: { color: '#2e2e3e' }, ticks: { color: MUTED } }
+    }
+  }
+});
+</script>
+</body>
+</html>
