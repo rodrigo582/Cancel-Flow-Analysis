@@ -84,6 +84,86 @@
     /* LAYOUT */
     .container { max-width: 1280px; margin: 0 auto; padding: 48px 64px; }
 
+    /* CONTEXT BANNER */
+    .context-bar {
+      background: linear-gradient(135deg, #18182a 0%, #1e1e2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 64px;
+    }
+    .context-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .context-card {
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+    .context-card.default {
+      background: #13132a;
+      border: 1px solid #3730a3;
+    }
+    .context-card.order1 {
+      background: #1a1400;
+      border: 1px solid #92400e;
+    }
+    .context-card-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .context-card.default .context-card-tag { background: var(--default-light); color: #3730a3; }
+    .context-card.order1  .context-card-tag { background: var(--order1-light);  color: #92400e; }
+    .context-card h3 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+    .context-card p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+    .context-card p strong { color: var(--text); }
+    .context-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .context-pill {
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .context-card.default .context-pill { background: #1e1e3a; color: #a5b4fc; border: 1px solid #3730a3; }
+    .context-card.order1  .context-pill { background: #1a1400; color: #fcd34d; border: 1px solid #92400e; }
+    .context-insight {
+      max-width: 1280px;
+      margin: 20px auto 0;
+      background: #1a1a10;
+      border: 1px solid #4a4a20;
+      border-left: 3px solid #facc15;
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+    .context-insight strong { color: #fcd34d; }
+
     /* SECTION TITLES */
     .section-label {
       font-size: 11px;
@@ -400,6 +480,44 @@
   <div class="legend">
     <div class="legend-pill default"><div class="legend-dot"></div>Default Cancel Flow</div>
     <div class="legend-pill order1"><div class="legend-dot"></div>Order 1 Flow</div>
+  </div>
+</div>
+
+<!-- ===== CONTEXT BANNER ===== -->
+<div class="context-bar">
+  <div class="context-grid">
+
+    <div class="context-card default">
+      <div class="context-card-tag">Default Cancel Flow</div>
+      <h3>Every Customer, Every Order</h3>
+      <p>
+        This is the <strong>general-purpose cancel flow</strong> that applies to all subscribers regardless of where they are in their journey. The copy and treatments are broad by design — built to address a wide range of cancellation reasons across customers at any tenure. Because it speaks to everyone, it isn't tailored to any one moment in the customer lifecycle.
+      </p>
+      <div class="context-pill-row">
+        <span class="context-pill">All subscribers</span>
+        <span class="context-pill">Generic copy</span>
+        <span class="context-pill">Broad treatment mix</span>
+        <span class="context-pill">No lifecycle targeting</span>
+      </div>
+    </div>
+
+    <div class="context-card order1">
+      <div class="context-card-tag">Order 1 Flow</div>
+      <h3>First-Order Customers Only</h3>
+      <p>
+        This flow is purpose-built for subscribers <strong>attempting to cancel during their very first order</strong>. The copy is intentionally written for someone in their first month — addressing early doubts, setting expectations, and reinforcing why they subscribed in the first place. The banners are also customized to reflect this first-month context. <strong>Consistency between the copy, banners, and the moment in the customer journey is the core advantage</strong> this flow has over Default.
+      </p>
+      <div class="context-pill-row">
+        <span class="context-pill">First-order only</span>
+        <span class="context-pill">First-month copy</span>
+        <span class="context-pill">Personalized banners</span>
+        <span class="context-pill">Lifecycle-consistent</span>
+      </div>
+    </div>
+
+  </div>
+  <div class="context-insight">
+    <strong>The strategic gap:</strong> The Default flow lacks the personalized copy and lifecycle consistency that Order 1 was built around. A customer on their 10th order sees the same message as someone on their 1st — and that matters. Order 1 is the proof of concept that consistent, moment-specific messaging is possible. The data now gives us a baseline to measure whether that consistency translates into better saves over time.
   </div>
 </div>
 
